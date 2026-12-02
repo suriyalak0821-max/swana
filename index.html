@@ -34,10 +34,13 @@ h2{font-size:20px;margin:18px 0 10px;font-weight:600}
 .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.5vw,18px)}
 .col{display:flex;flex-direction:column;align-items:center;gap:10px}
 .plank{background:linear-gradient(#8d5a31,#6e4020);color:#fff4e2;border-radius:10px;padding:4px 8px;font-weight:600;font-size:clamp(13px,1.8vw,19px);width:100%;text-align:center;box-shadow:0 3px 0 var(--wood2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card{position:relative;width:100%;aspect-ratio:5/7;border-radius:14px;background:var(--c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 0 0 4px rgba(255,255,255,.55);overflow:hidden}
-.card svg{width:60%;color:rgba(255,255,255,.93)}
-.card .v{font-size:clamp(30px,5.5vw,62px);font-weight:700;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.22)}
-.card.empty{background:transparent;box-shadow:inset 0 0 0 3px var(--line);color:var(--mute);font-size:14px}
+.card{position:relative;width:100%;aspect-ratio:5/7;border-radius:14px;background:var(--c);background:linear-gradient(170deg,color-mix(in srgb,var(--c) 45%,#fff),var(--c) 72%);box-shadow:0 4px 0 rgba(0,0,0,.18);overflow:hidden;container-type:inline-size}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 3px rgba(255,255,255,.75);pointer-events:none}
+.card .art{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cn{position:absolute;display:grid;place-items:center;width:27cqw;aspect-ratio:1;border-radius:50%;background:#2b2118;color:#fff4e2;font-weight:700;font-size:18cqw;line-height:1;box-shadow:0 0 0 .8cqw rgba(255,255,255,.9);z-index:1}
+.cn.tl{left:6cqw;top:5cqw}.cn.br{right:6cqw;bottom:5cqw;transform:rotate(180deg)}
+.card.empty{background:transparent;box-shadow:inset 0 0 0 3px var(--line);color:var(--mute);font-size:14px;display:flex;align-items:center;justify-content:center;text-align:center}
+.card.empty::after{display:none}
 .card.flash{animation:pop .6s}
 @keyframes pop{0%{transform:scale(1.14) rotate(-3deg)}100%{transform:none}}
 .pips{display:flex;gap:4px}.pips i{width:10px;height:10px;border-radius:50%;background:var(--line)}.pips i.f{background:var(--c)}
@@ -71,11 +74,18 @@ h2{font-size:20px;margin:18px 0 10px;font-weight:600}
 .sheet{background:var(--bg);border-radius:22px;padding:20px;max-width:720px;width:100%;max-height:90vh;overflow:auto}
 table{border-collapse:collapse;width:100%}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}td:first-child,th:first-child{text-align:left}
 th{font-weight:500;color:var(--mute);font-size:14px}
+.pile{position:relative;width:100%;aspect-ratio:100/78}
+.pc{position:absolute;width:50%}
+.pc .card{box-shadow:-3px 2px 7px rgba(0,0,0,.3)}
+.pc.under .cn.br{display:none}
+.pc.under .cn.tl{left:1.5cqw;top:4cqw;width:17cqw;font-size:12cqw;box-shadow:none}
+.scrollx{overflow-x:auto}
+.rt th,.rt td{padding:8px 4px;white-space:nowrap}
+.rt td:first-child{white-space:normal;word-break:break-word}
 .hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .hand button{padding:0;background:none;box-shadow:none;border-radius:14px;min-height:0;transition:transform .15s}
 .hand button.sel{transform:translateY(-8px)}
 .hand button.sel .card{box-shadow:0 0 0 4px var(--ink),0 8px 0 rgba(0,0,0,.18)}
-.hand .card .v{font-size:36px}
 .play{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);margin-top:8px}
 .play button{width:100%;font-size:19px;min-height:56px}
 .rows{display:grid;gap:8px}
@@ -108,7 +118,16 @@ const $=s=>document.querySelector(s), app=$('#app'), mod=$('#mod');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=n=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
 const icon=k=>`<svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">${ICON[k]}</svg>`;
-const cardHTML=(s,v,x='')=>`<div class="card ${x}" style="--c:${SP[s].c}">${icon(SP[s].k)}<div class="v">${v}</div></div>`;
+const SCENE='<circle cx="74" cy="40" r="15" fill="#fff" fill-opacity=".28"/><ellipse cx="22" cy="144" rx="62" ry="28" fill="#000" fill-opacity=".13"/><ellipse cx="88" cy="148" rx="56" ry="26" fill="#000" fill-opacity=".2"/>';
+const ring=(cx,cy,R,n,r,f)=>{let s='';for(let i=0;i<n;i++){const a=i*2*Math.PI/n;s+=`<circle cx="${(cx+R*Math.cos(a)).toFixed(1)}" cy="${(cy+R*Math.sin(a)).toFixed(1)}" r="${r}" fill="${f}"/>`}return s};
+const ART={
+hippo:`<g transform="translate(-2 0)"><ellipse cx="60" cy="76" rx="37" ry="24" fill="#8d7fa8"/><path d="M30 60q30-14 62 4" stroke="#fff" stroke-opacity=".18" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="42" y="88" width="13" height="16" rx="6" fill="#74688f"/><rect x="78" y="90" width="13" height="14" rx="6" fill="#74688f"/><ellipse cx="44" cy="46" rx="5.5" ry="7.5" fill="#74688f"/><ellipse cx="44" cy="46.5" rx="2.8" ry="4.5" fill="#d9a3b5"/><path d="M8 70c0-14 12-24 28-24s28 10 28 25-9 22-28 22H20C12 93 8 83 8 70z" fill="#9a8cb6"/><ellipse cx="22" cy="75" rx="16" ry="14" fill="#b6a8cf"/><circle cx="14" cy="68" r="2.4" fill="#3d3358"/><circle cx="25" cy="66" r="2.4" fill="#3d3358"/><circle cx="40" cy="58" r="3.6" fill="#fff"/><circle cx="40.8" cy="58.4" r="2" fill="#2a2140"/><path d="M7 81q14 9 31 2" stroke="#3d3358" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M15 83l2 6 3.4-5z" fill="#fff"/><path d="M-5 94q8-6 16 0t16 0 16 0 16 0 16 0 16 0 16 0v40H-5z" fill="#1d7f90" fill-opacity=".88"/><path d="M6 100q6-3 12 0M52 104q6-3 12 0M86 99q6-3 12 0" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`,
+meerkat:`<path d="M60 104q24 4 27-16" stroke="#c18f55" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M86.5 94q.8-3 .5-6" stroke="#4a2f1b" stroke-width="5.5" fill="none" stroke-linecap="round"/><ellipse cx="43.5" cy="109" rx="7" ry="3.6" fill="#5b3b22"/><ellipse cx="56.5" cy="109" rx="7" ry="3.6" fill="#5b3b22"/><ellipse cx="50" cy="80" rx="15.5" ry="28" fill="#d9a066"/><ellipse cx="50" cy="84" rx="9.5" ry="21" fill="#f1d6aa"/><path d="M36.5 68l5 2M36 76l5 2M63.5 68l-5 2M64 76l-5 2" stroke="#8a5a2e" stroke-width="2" stroke-linecap="round"/><path d="M38 64q-7 12-3 25" stroke="#d9a066" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M62 64q7 12 3 25" stroke="#d9a066" stroke-width="5.5" fill="none" stroke-linecap="round"/><circle cx="35" cy="90" r="2.6" fill="#5b3b22"/><circle cx="65" cy="90" r="2.6" fill="#5b3b22"/><ellipse cx="50" cy="42" rx="12.5" ry="13.5" fill="#e6b57c"/><ellipse cx="37.5" cy="37" rx="3.2" ry="4.4" fill="#5b3b22"/><ellipse cx="62.5" cy="37" rx="3.2" ry="4.4" fill="#5b3b22"/><ellipse cx="44.2" cy="41" rx="3.8" ry="5.2" fill="#4a2f1b"/><ellipse cx="55.8" cy="41" rx="3.8" ry="5.2" fill="#4a2f1b"/><circle cx="44.8" cy="39.5" r="1.3" fill="#fff"/><circle cx="56.4" cy="39.5" r="1.3" fill="#fff"/><ellipse cx="50" cy="50" rx="5.6" ry="4.6" fill="#f5deb8"/><ellipse cx="50" cy="47.2" rx="2.1" ry="1.6" fill="#2b1a0e"/><path d="M47.8 51.6q2.2 1.8 4.4 0" stroke="#5b3b22" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
+giraffe:`<rect x="35" y="88" width="6.5" height="25" rx="3" fill="#e0a32a"/><rect x="45" y="88" width="6.5" height="25" rx="3" fill="#e0a32a"/><rect x="60" y="88" width="6.5" height="25" rx="3" fill="#e0a32a"/><rect x="70" y="88" width="6.5" height="25" rx="3" fill="#e0a32a"/><path d="M33 112h9v3h-9zM43 112h9v3h-9zM58 112h9v3h-9zM68 112h9v3h-9z" fill="#5a3a1a"/><path d="M76 80q8 6 5 20" stroke="#d99a22" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="55" cy="84" rx="23" ry="13" fill="#f4c042"/><path d="M33 86L40 26l13 1 7 55z" fill="#f4c042"/><path d="M53 27l7 54" stroke="#b8741f" stroke-width="3" stroke-linecap="round"/><ellipse cx="38" cy="20" rx="12" ry="6.8" transform="rotate(-18 38 20)" fill="#f7cb55"/><ellipse cx="29" cy="24" rx="6.2" ry="4.6" transform="rotate(-18 29 24)" fill="#fae09a"/><circle cx="26.5" cy="24" r="1" fill="#6b3d10"/><circle cx="41" cy="17.5" r="2" fill="#2a1a08"/><ellipse cx="49" cy="20" rx="5" ry="2.4" transform="rotate(28 49 20)" fill="#e0a32a"/><path d="M42 14l1-8M47.5 15l3-7.5" stroke="#a9651b" stroke-width="2" stroke-linecap="round"/><circle cx="43" cy="5" r="2.2" fill="#a9651b"/><circle cx="51" cy="7.5" r="2.2" fill="#a9651b"/><g fill="#a85f1c"><ellipse cx="45" cy="40" rx="3.6" ry="3"/><ellipse cx="49" cy="54" rx="4" ry="3.4"/><ellipse cx="43" cy="66" rx="3.8" ry="3.2"/><ellipse cx="52" cy="72" rx="3.2" ry="3"/><ellipse cx="58" cy="82" rx="4" ry="3.4"/><ellipse cx="67" cy="86" rx="4" ry="3.4"/><ellipse cx="75" cy="82" rx="3.4" ry="3"/><ellipse cx="50" cy="90" rx="3.4" ry="3"/></g>`,
+lion:`<ellipse cx="50" cy="104" rx="30" ry="17" fill="#e2a24f"/>${ring(50,52,30,16,9,'#7a3f17')}${ring(50,52,23,14,9,'#a85a24')}<circle cx="31" cy="34" r="7" fill="#e9ae58"/><circle cx="69" cy="34" r="7" fill="#e9ae58"/><circle cx="31" cy="34" r="3.5" fill="#b8693a"/><circle cx="69" cy="34" r="3.5" fill="#b8693a"/><ellipse cx="50" cy="56" rx="22" ry="25" fill="#f2b85e"/><ellipse cx="50" cy="67" rx="12" ry="9.5" fill="#f9deaa"/><ellipse cx="41.5" cy="51" rx="3.4" ry="2.6" fill="#2c1a0a"/><ellipse cx="58.5" cy="51" rx="3.4" ry="2.6" fill="#2c1a0a"/><circle cx="42.4" cy="50.2" r="1" fill="#fff"/><circle cx="59.4" cy="50.2" r="1" fill="#fff"/><path d="M36 45q5-3 10 0M54 45q5-3 10 0" stroke="#8a4a1c" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M44.5 60h11l-5.5 6.5z" fill="#3a2010"/><path d="M50 66.5v4M50 70.5q-4.5 4-9 1M50 70.5q4.5 4 9 1" stroke="#3a2010" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="43" cy="69" r=".9" fill="#8a4a1c"/><circle cx="46" cy="71" r=".9" fill="#8a4a1c"/><circle cx="57" cy="69" r=".9" fill="#8a4a1c"/><circle cx="54" cy="71" r=".9" fill="#8a4a1c"/>`,
+elephant:`<g transform="translate(-4 0)"><path d="M93 68q8 10 3 26" stroke="#7d83ab" stroke-width="3.2" fill="none" stroke-linecap="round"/><rect x="62" y="90" width="13" height="24" rx="5.5" fill="#7d83ab"/><ellipse cx="62" cy="74" rx="33" ry="26" fill="#9aa0c8"/><rect x="42" y="88" width="14" height="27" rx="6" fill="#aab0d4"/><rect x="76" y="88" width="14" height="27" rx="6" fill="#aab0d4"/><ellipse cx="49" cy="113" rx="4" ry="2" fill="#e9e4d8"/><ellipse cx="83" cy="113" rx="4" ry="2" fill="#e9e4d8"/><circle cx="33" cy="56" r="19" fill="#a8aed4"/><path d="M44 36c15-7 26 6 21 25-4 15-17 19-26 9z" fill="#8a90ba"/><path d="M46 43c9-3 15 5 12 16-2 8-9 12-14 6z" fill="#d1a4b8" fill-opacity=".65"/><path d="M21 63c-9 9-12 26-7 38 1.8 4.5 8 3.4 7.2-1.6-2-9-1-17 6-27z" fill="#a8aed4"/><path d="M17 76q4 1 6 0M15 84q4 1 6 0M15 92q4 1 6 0" stroke="#7d83ab" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M27 72c-6 4-15 6-20 2 7 7 18 5 24-3z" fill="#fff6e0"/><circle cx="31" cy="51" r="2.8" fill="#2a2140"/><circle cx="31.8" cy="50.2" r=".9" fill="#fff"/></g>`
+};
+const cardHTML=(s,v,x='')=>`<div class="card ${x}" style="--c:${SP[s].c}"><svg class="art" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENE}<g transform="translate(0,14)">${ART[SP[s].k]}</g></svg><span class="cn tl">${v}</span><span class="cn br">${v}</span></div>`;
 const chipSpan=(s,x='')=>`<span class="chip ${x}" style="--c:${SP[s].c}">${icon(SP[s].k)}</span>`;
 const top=(st,s)=>st.piles[s].length?st.piles[s][st.piles[s].length-1]:0;
 const live=(st,p)=>st.chips[p]?st.chips[p].reduce((a,x,s)=>a+x*top(st,s),0):0;
@@ -158,6 +177,10 @@ function scoreTable(st,me){
     const zoo=(st.chips[i]||[]).map((c,s)=>c?`<span class="mini">${chipSpan(s)}${c}×${top(st,s)}</span>`:'').join(' ')||'<span class="sub">-</span>';
     return `<tr><td><b>${esc(n)}</b>${i===me?' <span class="sub">(คุณ)</span>':''}</td><td><div class="zoo" style="justify-content:flex-end">${zoo}</div></td><td>${now}</td><td><b>${tot}</b></td></tr>`}).join('')}</tbody></table>`;
 }
+function roundTable(st,me){
+  const R=st.rs.length;
+  return `<div class="scrollx"><table class="rt"><thead><tr><th>ผู้เล่น</th>${st.rs.map((_,i)=>`<th>รอบ${i+1}</th>`).join('')}<th>รวม</th></tr></thead><tbody>${st.names.map((n,p)=>`<tr><td><b>${esc(n)}</b>${p===me?' <span class="sub">(คุณ)</span>':''}</td>${st.rs.map(r=>`<td>${r[p]}</td>`).join('')}<td><b>${st.totals[p]}</b></td></tr>`).join('')}</tbody></table></div>`;
+}
 const winners=st=>{const m=Math.max(...st.totals);return st.names.filter((n,i)=>st.totals[i]===m).map(esc).join(' และ ')};
 
 /* ---------- PHONE ---------- */
@@ -183,14 +206,13 @@ if(jm){
     const L=S.last?`<p class="sub">ล่าสุด: ${esc(S.names[S.last.p])} ลง${SP[S.last.sp].th} ${S.last.v}</p>`:'';
     const handH=hand.length?hand.map(c=>{const s=Math.floor(c/6),v=c%6;return `<button data-a="sel" data-v="${c}" class="${sel===c?'sel':''}" aria-label="${SP[s].th} ${v}">${cardHTML(s,v)}</button>`}).join(''):'<p class="sub">ไม่มีไพ่ในมือ</p>';
     const canPlay=mine&&S.phase==='play';
-    const rows=SP.map((p,s)=>{const c=S.chips[seat][s],t=top(S,s);return `<div class="row">${chipSpan(s)}<div><b>${p.th}</b><div class="sub">ใบบนสุด ${S.piles[s].length?t:'-'} · ลงแล้ว ${S.piles[s].length}/6 · เหลือบนโต๊ะ ${S.supply[s]}</div></div><div class="r"><b>${c} ตัว</b><div class="sub">= ${c*t} แต้ม</div></div></div>`}).join('');
+    const rows=SP.map((p,s)=>`<div class="row">${chipSpan(s)}<div><b>${p.th}</b></div><div class="r"><b>${S.chips[seat][s]} ตัว</b></div></div>`).join('');
     app.innerHTML=`<div class="wrap"><div class="top"><h1>${esc(S.names[seat])}</h1><span class="sp"></span><span class="pill">รอบ ${S.round+1}/${S.rounds}</span><span class="pill" id="net">${netText()}</span></div>
     <div class="banner">${ban}</div>${L}
     <h2>ไพ่ในมือ (${hand.length})</h2><div class="hand">${handH}</div>
     ${canPlay?`<div class="play"><button class="pri" data-a="play" ${sel===null||pending?'disabled':''}>${pending?'กำลังส่ง…':sel===null?'แตะเลือกไพ่ก่อน':`ลงไพ่ ${SP[Math.floor(sel/6)].th} ${sel%6}`}</button></div>`:''}
     <h2>สัตว์ของฉัน</h2><div class="rows">${rows}</div>
-    <div class="total"><span>แต้มรอบนี้ถ้าจบตอนนี้</span><b>${live(S,seat)}</b></div>
-    <h2>คะแนนทุกคน</h2>${scoreTable(S,seat)}</div>`;
+    <h2>คะแนนทุกคน</h2>${roundTable(S,seat)}</div>`;
   };
   ACT.sel=v=>{if(pending)return;v=+v;sel=sel===v?null:v;render()};
   ACT.play=()=>{if(sel===null||pending)return;pending=sendAct('play',{card:sel});render()};
@@ -203,7 +225,7 @@ if(jm){
 /* ---------- HOST (iPad board) ---------- */
 else{
   let G=store.get('sawana-host'),hist=[],net=null,netRoom='',hideMod=false,confirmNew=false;
-  const SU={n:4,names:['','','','','']};
+  const SU={n:4,r:3,names:['','','','','']};
   const save=()=>store.set('sawana-host',G);
   const pub=()=>{if(!G||!G.room||!net)return;net.send('state',{k:'st',room:G.room,phase:G.phase,n:G.n,names:G.names,joined:G.joined,rounds:G.rounds,round:G.round,turn:G.turn,piles:G.piles,supply:G.supply,chips:G.chips,removed:G.removed,totals:G.totals,rs:G.rs,last:G.last,hands:G.hands.map((h,i)=>enc(h,G.tok[i])),t:Date.now()})};
   const commit=()=>{save();pub();render()};
@@ -248,9 +270,10 @@ else{
     G.phase=G.round+1>=G.rounds?'end':'roundEnd';hideMod=false;commit();
   }
   ACT.setN=v=>{SU.n=+v;render()};
+  ACT.setR=v=>{SU.r=+v;render()};
   ACT.mkRoom=()=>{
     const n=SU.n;
-    G={room:rnd(5),phase:'lobby',n,names:Array.from({length:n},(_,i)=>(SU.names[i]||'').trim().slice(0,16)||'ผู้เล่น '+(i+1)),tok:Array.from({length:n},()=>rnd(6)),joined:Array(n).fill(false),seen:Array(n).fill(0),rounds:n,round:0,turn:0,piles:[[],[],[],[],[]],supply:[5,5,5,5,5],chips:Array.from({length:n},()=>[0,0,0,0,0]),hands:Array.from({length:n},()=>[]),removed:0,totals:Array(n).fill(0),rs:[],last:null};
+    G={room:rnd(5),phase:'lobby',n,names:Array.from({length:n},(_,i)=>(SU.names[i]||'').trim().slice(0,16)||'ผู้เล่น '+(i+1)),tok:Array.from({length:n},()=>rnd(6)),joined:Array(n).fill(false),seen:Array(n).fill(0),rounds:SU.r,round:0,turn:0,piles:[[],[],[],[],[]],supply:[5,5,5,5,5],chips:Array.from({length:n},()=>[0,0,0,0,0]),hands:Array.from({length:n},()=>[]),removed:0,totals:Array(n).fill(0),rs:[],last:null};
     save();render();startNet();
   };
   ACT.start=()=>{G.round=0;G.totals=Array(G.n).fill(0);G.rs=[];setupRound();commit()};
@@ -273,8 +296,9 @@ else{
       app.innerHTML=`<div class="wrap"><div class="top"><h1>Sawana</h1><span class="sp"></span><span class="pill">กระดานกลาง</span></div>
       <div class="banner">ตั้งเกมบน iPad แล้วให้แต่ละคนสแกน QR ของตัวเองด้วยมือถือ</div>
       <h2>จำนวนผู้เล่น</h2><div class="seg">${[2,3,4,5].map(k=>`<button data-a="setN" data-v="${k}" class="${SU.n===k?'sel':''}">${k} คน</button>`).join('')}</div>
+      <h2>จำนวนรอบ</h2><div class="seg">${[1,3,5,7].map(k=>`<button data-a="setR" data-v="${k}" class="${SU.r===k?'sel':''}">${k} รอบ</button>`).join('')}</div>
       <h2>ชื่อผู้เล่น</h2><div class="names">${Array.from({length:SU.n},(_,i)=>`<input data-i="${i}" maxlength="16" placeholder="ผู้เล่น ${i+1}" value="${esc(SU.names[i])}" aria-label="ชื่อผู้เล่น ${i+1}">`).join('')}</div>
-      <p class="sub">ไพ่ 30 ใบแจกเท่ากันทุกคน ใบที่หารไม่ลงตัวคัดออกคว่ำไว้ · เล่นทั้งหมด ${SU.n} รอบ · คนเริ่มเปลี่ยนทุกรอบ</p>
+      <p class="sub">ไพ่ 30 ใบแจกเท่ากันทุกคน ใบที่หารไม่ลงตัวคัดออกคว่ำไว้ · เล่นทั้งหมด ${SU.r} รอบ · คนเริ่มเปลี่ยนทุกรอบ</p>
       <button class="pri" data-a="mkRoom">สร้างห้องและ QR</button></div>`;
       return;
     }
@@ -291,11 +315,12 @@ else{
       :`${G.phase==='end'?'จบเกม!':'จบรอบ '+(G.round+1)}<button data-a="hide">${hideMod?'ดูสรุปคะแนน':'ดูกระดาน'}</button>`;
     const cols=SP.map((p,s)=>{const pl=G.piles[s],fresh=G.last&&G.last.sp===s;
       const sup=Array.from({length:5},(_,j)=>j<G.supply[s]?(pick?`<button class="chip go" style="--c:${p.c}" data-a="pick" data-v="${s}" aria-label="หยิบ${p.th}">${icon(p.k)}</button>`:chipSpan(s)):chipSpan(s,'ghost')).join('');
-      return `<div class="col" style="--c:${p.c}"><div class="plank">${p.th}</div>${pl.length?cardHTML(s,pl[pl.length-1],fresh?'flash':''):'<div class="card empty">ยังไม่มีไพ่</div>'}
+      const stack=pl.length?`<div class="pile">${pl.map((v,i)=>{const topc=i===pl.length-1;return `<div class="pc ${topc?'':'under'}" style="left:${i*10}%;top:${(5-i)*1.4}%;z-index:${i+1}">${cardHTML(s,v,topc&&fresh?'flash':'')}</div>`}).join('')}</div>`:`<div class="pile"><div class="pc" style="left:0;top:7%"><div class="card empty">ยังไม่มีไพ่</div></div></div>`;
+      return `<div class="col" style="--c:${p.c}"><div class="plank">${p.th}</div>${stack}
       <div class="pips">${Array.from({length:6},(_,j)=>`<i class="${j<pl.length?'f':''}"></i>`).join('')}</div><div class="supply">${sup}</div></div>`}).join('');
-    const pls=G.names.map((n,i)=>`<div class="pl ${i===G.turn&&!over?'now':''}"><div class="nm"><span class="dot ${G.joined[i]?'on':''}"></span><span>${esc(n)}</span><span class="pt">${G.totals[i]}</span></div>
-      <div class="sub">ไพ่ ${G.hands[i].length} ใบ · รอบนี้ ${over?G.rs[G.rs.length-1][i]:live(G,i)} แต้ม</div>
-      <div class="zoo">${G.chips[i].map((c,s)=>c?`<span class="mini">${chipSpan(s)}×${c}</span>`:'').join('')}</div></div>`).join('');
+    const pls=G.names.map((n,i)=>`<div class="pl ${i===G.turn&&!over?'now':''}"><div class="nm"><span class="dot ${G.joined[i]?'on':''}"></span><span>${esc(n)}</span></div>
+      <div class="sub">ไพ่เหลือ ${G.hands[i].length} ใบ</div>
+      <div class="zoo">${G.chips[i].some(c=>c)?G.chips[i].map((c,s)=>c?`<span class="mini">${chipSpan(s)}×${c}</span>`:'').join(''):'<span class="sub">ยังไม่ได้หยิบสัตว์</span>'}</div></div>`).join('');
     app.innerHTML=`<div class="wrap"><div class="top"><h1>Sawana</h1><span class="pill">รอบ ${G.round+1}/${G.rounds}</span><span class="sp"></span><span class="pill" id="net">${netText()}</span></div>
     <div class="banner">${ban}</div><div class="board">${cols}</div>
     ${G.last?`<p class="sub" style="text-align:center">ล่าสุด: ${esc(G.names[G.last.p])} ลง${SP[G.last.sp].th} ${G.last.v}${G.removed?` · ไพ่คัดออก ${G.removed} ใบ`:''}</p>`:''}
