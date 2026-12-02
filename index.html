@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sawana</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm family game night, playful but tidy
+   IDEA: a safari market table with wooden sign plaques over each card pile
+   PICTURE: the live board itself: five piles, animal chips waiting beneath them
+   COLOUR and TYPE: sand ground, five savanna species colours, wood brown; Mitr
+   LAYOUT: host = banner, board grid, player strip; phone = status, hand, my animals */
+:root{color-scheme:light dark;--bg:light-dark(#f4e6c8,#1b1510);--card:light-dark(#fffaf0,#2a2119);--ink:light-dark(#2b2118,#f3e8d6);--mute:light-dark(#7a6650,#b7a58c);--wood:#7a4a26;--wood2:#5c3518;--line:light-dark(#e2cfa8,#3d3126);--go:#2f9e5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Mitr,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:14px;border:0;padding:8px 16px;background:var(--card);box-shadow:0 2px 0 var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid #e0701c;outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.pri{background:var(--wood);color:#fff4e2;box-shadow:0 3px 0 var(--wood2);font-weight:600}
+input{font:inherit;font-size:16px;min-height:44px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(3vw,12px) 28px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:20px;margin:18px 0 10px;font-weight:600}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:var(--card);font-size:14px;color:var(--mute)}
+.banner{background:var(--wood);color:#fff4e2;border-radius:18px;padding:12px 18px;font-size:clamp(17px,2.2vw,22px);font-weight:500;margin-bottom:16px;box-shadow:0 4px 0 var(--wood2);text-align:center}
+.banner b{color:#ffd36b;font-weight:600}
+.banner button{margin-left:10px;min-height:36px;padding:4px 12px;font-size:15px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.5vw,18px)}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.plank{background:linear-gradient(#8d5a31,#6e4020);color:#fff4e2;border-radius:10px;padding:4px 8px;font-weight:600;font-size:clamp(13px,1.8vw,19px);width:100%;text-align:center;box-shadow:0 3px 0 var(--wood2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card{position:relative;width:100%;aspect-ratio:5/7;border-radius:14px;background:var(--c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 4px 0 rgba(0,0,0,.18),inset 0 0 0 4px rgba(255,255,255,.55);overflow:hidden}
+.card svg{width:60%;color:rgba(255,255,255,.93)}
+.card .v{font-size:clamp(30px,5.5vw,62px);font-weight:700;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.22)}
+.card.empty{background:transparent;box-shadow:inset 0 0 0 3px var(--line);color:var(--mute);font-size:14px}
+.card.flash{animation:pop .6s}
+@keyframes pop{0%{transform:scale(1.14) rotate(-3deg)}100%{transform:none}}
+.pips{display:flex;gap:4px}.pips i{width:10px;height:10px;border-radius:50%;background:var(--line)}.pips i.f{background:var(--c)}
+.supply{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.chip{width:clamp(40px,5.4vw,60px);height:clamp(40px,5.4vw,60px);border-radius:50%;background:#fffaf0;border:3px solid var(--c);color:var(--c);display:grid;place-items:center;padding:5px;box-shadow:0 3px 0 rgba(0,0,0,.2);min-height:0}
+.chip svg{width:100%;height:100%}
+.chip.go{animation:hop 1.1s infinite}
+@keyframes hop{50%{transform:translateY(-5px)}}
+.chip.ghost{opacity:.16;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.chip.go,.card.flash{animation:none}}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.pl{background:var(--card);border-radius:16px;padding:10px 14px;border:3px solid transparent}
+.pl.now{border-color:#e0701c}
+.pl .nm{display:flex;align-items:center;gap:8px;font-weight:600}
+.pl .nm .pt{margin-left:auto;font-size:22px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#c9452f;flex:none}.dot.on{background:var(--go)}
+.zoo{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;min-height:30px}
+.mini{display:inline-flex;align-items:center;gap:3px;font-size:14px;color:var(--mute)}
+.mini .chip{width:28px;height:28px;padding:3px;border-width:2px;box-shadow:none}
+.sub{font-size:14px;color:var(--mute)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg button.sel{background:var(--wood);color:#fff4e2}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+.seat{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+.qr{width:100%;max-width:200px;aspect-ratio:1;background:#fff;border-radius:10px;padding:4px;display:grid;place-items:center;color:#555;font-size:13px}
+.qr svg{width:100%;height:100%;display:block}
+.url{font-size:12px;word-break:break-all;color:var(--mute)}
+.ok{color:var(--go);font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(20,12,4,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.sheet{background:var(--bg);border-radius:22px;padding:20px;max-width:720px;width:100%;max-height:90vh;overflow:auto}
+table{border-collapse:collapse;width:100%}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}td:first-child,th:first-child{text-align:left}
+th{font-weight:500;color:var(--mute);font-size:14px}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
+.hand button{padding:0;background:none;box-shadow:none;border-radius:14px;min-height:0;transition:transform .15s}
+.hand button.sel{transform:translateY(-8px)}
+.hand button.sel .card{box-shadow:0 0 0 4px var(--ink),0 8px 0 rgba(0,0,0,.18)}
+.hand .card .v{font-size:36px}
+.play{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);margin-top:8px}
+.play button{width:100%;font-size:19px;min-height:56px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:8px 12px}
+.row .chip{width:42px;height:42px;box-shadow:none}
+.row .r{text-align:right;white-space:nowrap}.row .r b{font-size:20px}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:18px}
+.total b{font-size:30px}
+@media(max-width:700px){.plank{font-size:12px;padding:3px 4px}.supply{gap:4px}}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap"><h1>Sawana</h1><p>กำลังโหลด…</p></div></div>
+<div id="mod"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const ART_URL='https://claude.ai/artifact/BxbBMM4WAfSiQd5NT9geAF';
+const SP=[{k:'hippo',th:'ฮิปโป',c:'#2a9fb0'},{k:'meerkat',th:'เมียร์แคต',c:'#e0766b'},{k:'giraffe',th:'ยีราฟ',c:'#e3a312'},{k:'lion',th:'สิงโต',c:'#e0701c'},{k:'elephant',th:'ช้าง',c:'#6c54c2'}];
+const D='fill="#1d140c" fill-opacity=".55"';
+let mane='';for(let i=0;i<12;i++){const a=i*Math.PI/6;mane+=`<circle cx="${(32+24*Math.cos(a)).toFixed(1)}" cy="${(32+24*Math.sin(a)).toFixed(1)}" r="7"/>`}
+const ICON={
+hippo:`<circle cx="17" cy="13" r="6"/><circle cx="47" cy="13" r="6"/><ellipse cx="32" cy="25" rx="17" ry="14"/><rect x="9" y="30" width="46" height="28" rx="14"/><circle cx="25" cy="22" r="2.4" ${D}/><circle cx="39" cy="22" r="2.4" ${D}/><ellipse cx="22" cy="42" rx="3" ry="4" ${D}/><ellipse cx="42" cy="42" rx="3" ry="4" ${D}/>`,
+meerkat:`<ellipse cx="32" cy="44" rx="11" ry="17"/><ellipse cx="32" cy="17" rx="9" ry="9"/><ellipse cx="32" cy="24" rx="5" ry="4"/><circle cx="23.5" cy="13" r="3"/><circle cx="40.5" cy="13" r="3"/><path d="M22 34q-5 6-1 10l3-2q-2-3 2-6z"/><path d="M42 34q5 6 1 10l-3-2q2-3-2-6z"/><ellipse cx="27.5" cy="16" rx="2.6" ry="2.2" ${D}/><ellipse cx="36.5" cy="16" rx="2.6" ry="2.2" ${D}/><circle cx="32" cy="25" r="1.6" ${D}/><ellipse cx="32" cy="61" rx="13" ry="2.5"/>`,
+giraffe:`<path d="M23 62 27 24 37 21 40 62z"/><ellipse cx="40" cy="17" rx="13" ry="7.5" transform="rotate(-14 40 17)"/><rect x="31" y="3" width="3" height="10" rx="1.5"/><circle cx="32.5" cy="4" r="2.6"/><rect x="37" y="1" width="3" height="10" rx="1.5"/><circle cx="38.5" cy="2" r="2.6"/><ellipse cx="26" cy="14" rx="5" ry="2.4" transform="rotate(-30 26 14)"/><circle cx="37" cy="15" r="1.8" ${D}/><circle cx="31" cy="33" r="3" ${D}/><circle cx="35" cy="44" r="3.4" ${D}/><circle cx="29" cy="53" r="3" ${D}/><circle cx="35" cy="27" r="2" ${D}/><circle cx="36" cy="56" r="2.2" ${D}/>`,
+lion:`${mane}<circle cx="32" cy="32" r="24"/><circle cx="32" cy="34" r="16" fill="#fff" fill-opacity=".38"/><circle cx="21" cy="20" r="4.5" fill="#fff" fill-opacity=".38"/><circle cx="43" cy="20" r="4.5" fill="#fff" fill-opacity=".38"/><circle cx="26" cy="31" r="2.2" ${D}/><circle cx="38" cy="31" r="2.2" ${D}/><path d="M28 37h8l-4 5z" ${D}/><path d="M27 45q5 4 10 0" stroke="#1d140c" stroke-opacity=".55" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+elephant:`<ellipse cx="13" cy="27" rx="12" ry="16"/><ellipse cx="51" cy="27" rx="12" ry="16"/><ellipse cx="13" cy="27" rx="7" ry="10" ${D} fill-opacity=".18"/><ellipse cx="51" cy="27" rx="7" ry="10" ${D} fill-opacity=".18"/><circle cx="32" cy="26" r="15"/><path d="M26 34Q25 52 33 59q7 4 9-2-6-2-8-10l4-13z"/><circle cx="26" cy="23" r="2" ${D}/><circle cx="38" cy="23" r="2" ${D}/>`
+};
+const $=s=>document.querySelector(s), app=$('#app'), mod=$('#mod');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
+const icon=k=>`<svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">${ICON[k]}</svg>`;
+const cardHTML=(s,v,x='')=>`<div class="card ${x}" style="--c:${SP[s].c}">${icon(SP[s].k)}<div class="v">${v}</div></div>`;
+const chipSpan=(s,x='')=>`<span class="chip ${x}" style="--c:${SP[s].c}">${icon(SP[s].k)}</span>`;
+const top=(st,s)=>st.piles[s].length?st.piles[s][st.piles[s].length-1]:0;
+const live=(st,p)=>st.chips[p]?st.chips[p].reduce((a,x,s)=>a+x*top(st,s),0):0;
+const enc=(h,t)=>h.map((x,i)=>(x^t.charCodeAt(i%t.length)).toString(16).padStart(2,'0')).join('');
+const dec=(s,t)=>{const o=[];s=s||'';for(let i=0;i<s.length;i+=2)o.push(parseInt(s.slice(i,i+2),16)^t.charCodeAt((i/2)%t.length));return o};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* ---------- network: Claude room first, public MQTT relay when hosted elsewhere ---------- */
+const NET={kind:'',ok:false,rx:0,tx:0,peers:-1,err:''};
+const norm=d=>d&&d.k?d:d&&d.data&&d.data.k?d.data:d&&d.payload&&d.payload.k?d.payload:null;
+const netText=()=>NET.kind==='claude'?'ออนไลน์ (Claude)':NET.kind==='mqtt'?(NET.ok?'ออนไลน์':'กำลังต่อ…'):NET.kind==='none'?'เชื่อมต่อไม่ได้':'กำลังเชื่อมต่อ…';
+const dbgText=()=>`ตรวจสอบ: ${NET.kind||'-'} · peers ${NET.peers} · รับ ${NET.rx} · ส่ง ${NET.tx}${NET.err?' · '+NET.err:''}`;
+const paintNet=()=>{const e=$('#net');if(e)e.textContent=netText();const d=$('#dbg');if(d)d.textContent=dbgText()};
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function connect(code,role,onMsg){
+  const want=role==='host'?'act':'state';
+  let r=null;
+  if(window.claude&&typeof window.claude.use==='function'){
+    try{const base=await window.claude.use('room');if(!base)NET.err='room=null';else r=typeof base.join==='function'?await base.join('sawana-'+code):base;if(base&&!r)NET.err='join=null'}catch(e){r=null;NET.err='room:'+(e&&e.message||e)}
+  }else NET.err='no claude';
+  if(r){
+    NET.kind='claude';NET.ok=true;paintNet();
+    try{r.on(want,d=>{NET.rx++;paintNet();const m=norm(d);if(m)onMsg(m)})}catch(e){NET.err='on:'+e.message}
+    try{r.onPeers(ps=>{const arr=Array.isArray(ps)?ps:Object.values(ps||{});NET.peers=arr.length;paintNet();for(const p of arr){const pr=p&&(p.presence||p.state||p.data)||p;const m=norm(pr&&(role==='host'?pr.act:pr.st));if(m)onMsg(m)}})}catch(e){}
+    const safe=f=>{try{const x=f();if(x&&x.catch)x.catch(e=>{NET.err='send:'+(e&&(e.code||e.message)||e);paintNet()})}catch(e){NET.err='send:'+e.message;paintNet()}};
+    return{send(topic,d){NET.tx++;safe(()=>r.emit(topic,d));safe(()=>r.presence(topic==='state'?{st:d}:{act:d}))}};
+  }
+  try{await loadScript('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js')}catch(e){NET.kind='none';paintNet();return null}
+  const base='sawana-bw-x7/'+code+'/';
+  const c=window.mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'sw-'+rnd(10),reconnectPeriod:2000,connectTimeout:9000});
+  NET.kind='mqtt';paintNet();
+  c.on('connect',()=>{NET.ok=true;c.subscribe(base+want);paintNet();if(onReady)onReady()});
+  c.on('close',()=>{NET.ok=false;paintNet()});
+  c.on('message',(t,m)=>{NET.rx++;try{const d=norm(JSON.parse(m.toString()));if(d)onMsg(d)}catch(e){}});
+  return{send(topic,d){if(c.connected)c.publish(base+topic,JSON.stringify(d),{retain:topic==='state'})}};
+}
+let onReady=null;
+
+/* ---------- shared bits ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b)});
+const ACT={};
+function scoreTable(st,me){
+  const last=st.rs.length?st.rs[st.rs.length-1]:null;
+  return `<table><thead><tr><th>ผู้เล่น</th><th>สัตว์ที่มี</th><th>${st.phase==='play'||st.phase==='pick'?'ตอนนี้':'รอบนี้'}</th><th>รวม</th></tr></thead><tbody>${st.names.map((n,i)=>{
+    const now=(st.phase==='play'||st.phase==='pick')?live(st,i):(last?last[i]:0);
+    const tot=st.totals[i]+((st.phase==='play'||st.phase==='pick')?0:0);
+    const zoo=(st.chips[i]||[]).map((c,s)=>c?`<span class="mini">${chipSpan(s)}${c}×${top(st,s)}</span>`:'').join(' ')||'<span class="sub">-</span>';
+    return `<tr><td><b>${esc(n)}</b>${i===me?' <span class="sub">(คุณ)</span>':''}</td><td><div class="zoo" style="justify-content:flex-end">${zoo}</div></td><td>${now}</td><td><b>${tot}</b></td></tr>`}).join('')}</tbody></table>`;
+}
+const winners=st=>{const m=Math.max(...st.totals);return st.names.filter((n,i)=>st.totals[i]===m).map(esc).join(' และ ')};
+
+/* ---------- PHONE ---------- */
+const jm=location.hash.match(/^#j-([a-z0-9]+)-(\d)-([a-z0-9]+)$/);
+if(jm){
+  const room=jm[1],seat=+jm[2],tok=jm[3];
+  let S=null,sel=null,pending=null,net=null,sig='';
+  const sendAct=(type,x)=>{const a={k:'act',seat,tok,n:Date.now(),type,...(x||{})};if(net)net.send('act',a);return a};
+  const onState=st=>{
+    if(st.k!=='st'||st.room!==room||!st.names||seat>=st.n)return;
+    const s2=JSON.stringify({...st,t:0});if(s2===sig)return;sig=s2;S=st;
+    const hand=dec(S.hands[seat],tok);
+    if(pending&&(S.turn!==seat||S.phase!=='play'||!hand.includes(pending.card)))pending=null;
+    render();
+  };
+  const render=()=>{
+    if(!S){app.innerHTML=`<div class="wrap"><div class="top"><h1>Sawana</h1><span class="sp"></span><span class="pill" id="net">${netText()}</span></div><p style="font-size:20px">กำลังเชื่อมต่อกับกระดานกลาง…</p><p class="sub" id="dbg">${dbgText()}</p><p class="sub">เปิดหน้ากระดานบน iPad ค้างไว้ และให้ทุกเครื่องต่อเน็ตอยู่ ถ้ารอนานเกิน 20 วินาที ลองสแกน QR ใหม่</p></div>`;return}
+    const hand=dec(S.hands[seat],tok);if(sel!==null&&!hand.includes(sel))sel=null;
+    const mine=S.turn===seat,who=esc(S.names[S.turn]);
+    let ban=S.phase==='play'?(mine?(pending?'ส่งไพ่แล้ว รอกระดาน…':'<b>ตาคุณ!</b> เลือกไพ่ 1 ใบ'):`รอ <b>${who}</b> ลงไพ่`)
+      :S.phase==='pick'?(mine?'<b>ไปแตะเลือกสัตว์ 1 ตัวที่ iPad</b>':`<b>${who}</b> กำลังเลือกสัตว์`)
+      :S.phase==='roundEnd'?`จบรอบ ${S.round+1} แล้ว ดูคะแนนด้านล่าง`:S.phase==='end'?`จบเกม! ผู้ชนะ <b>${winners(S)}</b>`:'รอเริ่มเกม…';
+    const L=S.last?`<p class="sub">ล่าสุด: ${esc(S.names[S.last.p])} ลง${SP[S.last.sp].th} ${S.last.v}</p>`:'';
+    const handH=hand.length?hand.map(c=>{const s=Math.floor(c/6),v=c%6;return `<button data-a="sel" data-v="${c}" class="${sel===c?'sel':''}" aria-label="${SP[s].th} ${v}">${cardHTML(s,v)}</button>`}).join(''):'<p class="sub">ไม่มีไพ่ในมือ</p>';
+    const canPlay=mine&&S.phase==='play';
+    const rows=SP.map((p,s)=>{const c=S.chips[seat][s],t=top(S,s);return `<div class="row">${chipSpan(s)}<div><b>${p.th}</b><div class="sub">ใบบนสุด ${S.piles[s].length?t:'-'} · ลงแล้ว ${S.piles[s].length}/6 · เหลือบนโต๊ะ ${S.supply[s]}</div></div><div class="r"><b>${c} ตัว</b><div class="sub">= ${c*t} แต้ม</div></div></div>`}).join('');
+    app.innerHTML=`<div class="wrap"><div class="top"><h1>${esc(S.names[seat])}</h1><span class="sp"></span><span class="pill">รอบ ${S.round+1}/${S.rounds}</span><span class="pill" id="net">${netText()}</span></div>
+    <div class="banner">${ban}</div>${L}
+    <h2>ไพ่ในมือ (${hand.length})</h2><div class="hand">${handH}</div>
+    ${canPlay?`<div class="play"><button class="pri" data-a="play" ${sel===null||pending?'disabled':''}>${pending?'กำลังส่ง…':sel===null?'แตะเลือกไพ่ก่อน':`ลงไพ่ ${SP[Math.floor(sel/6)].th} ${sel%6}`}</button></div>`:''}
+    <h2>สัตว์ของฉัน</h2><div class="rows">${rows}</div>
+    <div class="total"><span>แต้มรอบนี้ถ้าจบตอนนี้</span><b>${live(S,seat)}</b></div>
+    <h2>คะแนนทุกคน</h2>${scoreTable(S,seat)}</div>`;
+  };
+  ACT.sel=v=>{if(pending)return;v=+v;sel=sel===v?null:v;render()};
+  ACT.play=()=>{if(sel===null||pending)return;pending=sendAct('play',{card:sel});render()};
+  render();
+  connect(room,'phone',onState).then(n=>{net=n;sendAct('join');render()});
+  onReady=()=>sendAct('join');
+  setInterval(()=>{paintNet();if(!net)return;if(!S||!S.joined[seat])sendAct('join');if(pending)net.send('act',pending)},2500);
+}
+
+/* ---------- HOST (iPad board) ---------- */
+else{
+  let G=store.get('sawana-host'),hist=[],net=null,netRoom='',hideMod=false,confirmNew=false;
+  const SU={n:4,names:['','','','','']};
+  const save=()=>store.set('sawana-host',G);
+  const pub=()=>{if(!G||!G.room||!net)return;net.send('state',{k:'st',room:G.room,phase:G.phase,n:G.n,names:G.names,joined:G.joined,rounds:G.rounds,round:G.round,turn:G.turn,piles:G.piles,supply:G.supply,chips:G.chips,removed:G.removed,totals:G.totals,rs:G.rs,last:G.last,hands:G.hands.map((h,i)=>enc(h,G.tok[i])),t:Date.now()})};
+  const commit=()=>{save();pub();render()};
+  const snap=()=>{hist.push(JSON.stringify(G));if(hist.length>60)hist.shift()};
+  const startNet=()=>{if(!G||!G.room||netRoom===G.room)return;netRoom=G.room;NET.kind='';net=null;connect(G.room,'host',onAct).then(n=>{net=n;pub();render()});onReady=pub};
+  const baseURL=()=>(NET.kind==='claude'&&ART_URL)?ART_URL:location.href.split('#')[0];
+  const seatURL=i=>baseURL()+'#j-'+G.room+'-'+i+'-'+G.tok[i];
+  function qrSVG(url){
+    if(typeof window.qrcode!=='function')return 'โหลด QR ไม่ได้ ใช้ลิงก์ด้านล่าง';
+    const q=window.qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount();let d='';
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;
+    return `<svg viewBox="-2 -2 ${n+4} ${n+4}" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`;
+  }
+  function onAct(a){
+    if(!G||a.k!=='act'||!G.tok)return;const s=a.seat;
+    if(!(s>=0&&s<G.n)||a.tok!==G.tok[s]||!(a.n>(G.seen[s]||0)))return;
+    G.seen[s]=a.n;
+    if(!G.joined[s]){G.joined[s]=true;commit()}
+    if(a.type==='play')play(s,a.card);else pub();
+  }
+  function setupRound(){
+    const n=G.n,d=[...Array(30).keys()];
+    for(let i=29;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+    const per=Math.floor(30/n);
+    G.hands=Array.from({length:n},(_,i)=>d.slice(i*per,(i+1)*per).sort((a,b)=>a-b));
+    G.removed=30-per*n;G.piles=[[],[],[],[],[]];G.supply=[5,5,5,5,5];G.chips=Array.from({length:n},()=>[0,0,0,0,0]);
+    G.turn=G.round%n;G.phase='play';G.last=null;hist=[];hideMod=false;
+  }
+  function play(s,card){
+    if(G.phase!=='play'||G.turn!==s)return;const h=G.hands[s],i=h.indexOf(card);if(i<0)return;
+    snap();h.splice(i,1);const sp=Math.floor(card/6),v=card%6;G.piles[sp].push(v);G.last={p:s,sp,v};
+    if(G.piles[sp].length>=6)return endRound();
+    if(G.supply.every(x=>!x))return nextTurn();
+    G.phase='pick';commit();
+  }
+  function nextTurn(){
+    for(let k=1;k<=G.n;k++){const t=(G.turn+k)%G.n;if(G.hands[t].length){G.turn=t;G.phase='play';return commit()}}
+    endRound();
+  }
+  function endRound(){
+    const sc=G.chips.map((c,p)=>live(G,p));G.rs.push(sc);G.totals=G.totals.map((t,i)=>t+sc[i]);
+    G.phase=G.round+1>=G.rounds?'end':'roundEnd';hideMod=false;commit();
+  }
+  ACT.setN=v=>{SU.n=+v;render()};
+  ACT.mkRoom=()=>{
+    const n=SU.n;
+    G={room:rnd(5),phase:'lobby',n,names:Array.from({length:n},(_,i)=>(SU.names[i]||'').trim().slice(0,16)||'ผู้เล่น '+(i+1)),tok:Array.from({length:n},()=>rnd(6)),joined:Array(n).fill(false),seen:Array(n).fill(0),rounds:n,round:0,turn:0,piles:[[],[],[],[],[]],supply:[5,5,5,5,5],chips:Array.from({length:n},()=>[0,0,0,0,0]),hands:Array.from({length:n},()=>[]),removed:0,totals:Array(n).fill(0),rs:[],last:null};
+    save();render();startNet();
+  };
+  ACT.start=()=>{G.round=0;G.totals=Array(G.n).fill(0);G.rs=[];setupRound();commit()};
+  ACT.pick=v=>{v=+v;if(G.phase!=='pick'||!G.supply[v])return;snap();G.supply[v]--;G.chips[G.turn][v]++;nextTurn()};
+  ACT.undo=()=>{if(!hist.length)return;const seen=G.seen,joined=G.joined;G=JSON.parse(hist.pop());G.seen=seen;G.joined=joined;commit()};
+  ACT.next=()=>{G.round++;setupRound();commit()};
+  ACT.again=()=>ACT.start();
+  ACT.hide=()=>{hideMod=!hideMod;render()};
+  ACT.qr=()=>{hideMod='qr';render()};
+  ACT.closeMod=()=>{hideMod=true;confirmNew=false;render()};
+  ACT.askNew=()=>{confirmNew=true;render()};
+  ACT.reset=()=>{store.del('sawana-host');G=null;confirmNew=false;hideMod=false;render()};
+  ACT.back=()=>ACT.reset();
+  document.addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined)SU.names[+i]=e.target.value});
+
+  const seatsHTML=()=>NET.kind?`<div class="seats">${G.names.map((n,i)=>{const u=seatURL(i);return `<div class="seat"><b style="font-size:19px">${esc(n)}</b><div class="qr">${qrSVG(u)}</div>${G.joined[i]?'<span class="ok">✓ เข้าร่วมแล้ว</span>':'<span class="sub">รอสแกน…</span>'}<div class="url">${esc(u)}</div></div>`}).join('')}</div>`:'<p class="sub">กำลังเชื่อมต่อ… QR จะขึ้นเมื่อพร้อม</p>';
+  function render(){
+    mod.innerHTML='';
+    if(!G){
+      app.innerHTML=`<div class="wrap"><div class="top"><h1>Sawana</h1><span class="sp"></span><span class="pill">กระดานกลาง</span></div>
+      <div class="banner">ตั้งเกมบน iPad แล้วให้แต่ละคนสแกน QR ของตัวเองด้วยมือถือ</div>
+      <h2>จำนวนผู้เล่น</h2><div class="seg">${[2,3,4,5].map(k=>`<button data-a="setN" data-v="${k}" class="${SU.n===k?'sel':''}">${k} คน</button>`).join('')}</div>
+      <h2>ชื่อผู้เล่น</h2><div class="names">${Array.from({length:SU.n},(_,i)=>`<input data-i="${i}" maxlength="16" placeholder="ผู้เล่น ${i+1}" value="${esc(SU.names[i])}" aria-label="ชื่อผู้เล่น ${i+1}">`).join('')}</div>
+      <p class="sub">ไพ่ 30 ใบแจกเท่ากันทุกคน ใบที่หารไม่ลงตัวคัดออกคว่ำไว้ · เล่นทั้งหมด ${SU.n} รอบ · คนเริ่มเปลี่ยนทุกรอบ</p>
+      <button class="pri" data-a="mkRoom">สร้างห้องและ QR</button></div>`;
+      return;
+    }
+    startNet();
+    if(G.phase==='lobby'){
+      const all=G.joined.every(Boolean);
+      app.innerHTML=`<div class="wrap"><div class="top"><h1>สแกนเพื่อเข้าร่วม</h1><span class="sp"></span><span class="pill" id="net">${netText()}</span></div>
+      <p class="sub">แต่ละคนสแกน QR ที่มีชื่อตัวเองด้วยกล้องมือถือ</p>${seatsHTML()}
+      <p class="sub" id="dbg">${dbgText()}</p><div class="bar"><button class="pri" data-a="start" ${all?'':'disabled'}>เริ่มเกม</button><button data-a="start">เริ่มเลยไม่ต้องรอ</button><button data-a="back">ตั้งค่าใหม่</button></div></div>`;
+      return;
+    }
+    const cur=esc(G.names[G.turn]),pick=G.phase==='pick',over=G.phase==='roundEnd'||G.phase==='end';
+    const ban=G.phase==='play'?`ตาของ <b>${cur}</b> · ลงไพ่จากมือถือ`:pick?`<b>${cur}</b> แตะเลือกสัตว์ 1 ตัวด้านล่าง`
+      :`${G.phase==='end'?'จบเกม!':'จบรอบ '+(G.round+1)}<button data-a="hide">${hideMod?'ดูสรุปคะแนน':'ดูกระดาน'}</button>`;
+    const cols=SP.map((p,s)=>{const pl=G.piles[s],fresh=G.last&&G.last.sp===s;
+      const sup=Array.from({length:5},(_,j)=>j<G.supply[s]?(pick?`<button class="chip go" style="--c:${p.c}" data-a="pick" data-v="${s}" aria-label="หยิบ${p.th}">${icon(p.k)}</button>`:chipSpan(s)):chipSpan(s,'ghost')).join('');
+      return `<div class="col" style="--c:${p.c}"><div class="plank">${p.th}</div>${pl.length?cardHTML(s,pl[pl.length-1],fresh?'flash':''):'<div class="card empty">ยังไม่มีไพ่</div>'}
+      <div class="pips">${Array.from({length:6},(_,j)=>`<i class="${j<pl.length?'f':''}"></i>`).join('')}</div><div class="supply">${sup}</div></div>`}).join('');
+    const pls=G.names.map((n,i)=>`<div class="pl ${i===G.turn&&!over?'now':''}"><div class="nm"><span class="dot ${G.joined[i]?'on':''}"></span><span>${esc(n)}</span><span class="pt">${G.totals[i]}</span></div>
+      <div class="sub">ไพ่ ${G.hands[i].length} ใบ · รอบนี้ ${over?G.rs[G.rs.length-1][i]:live(G,i)} แต้ม</div>
+      <div class="zoo">${G.chips[i].map((c,s)=>c?`<span class="mini">${chipSpan(s)}×${c}</span>`:'').join('')}</div></div>`).join('');
+    app.innerHTML=`<div class="wrap"><div class="top"><h1>Sawana</h1><span class="pill">รอบ ${G.round+1}/${G.rounds}</span><span class="sp"></span><span class="pill" id="net">${netText()}</span></div>
+    <div class="banner">${ban}</div><div class="board">${cols}</div>
+    ${G.last?`<p class="sub" style="text-align:center">ล่าสุด: ${esc(G.names[G.last.p])} ลง${SP[G.last.sp].th} ${G.last.v}${G.removed?` · ไพ่คัดออก ${G.removed} ใบ`:''}</p>`:''}
+    <div class="players">${pls}</div>
+    <p class="sub" id="dbg">${dbgText()}</p><div class="bar"><button data-a="undo" ${hist.length?'':'disabled'}>ย้อนกลับ 1 ขั้น</button><button data-a="qr">QR ผู้เล่น</button><span class="sp" style="flex:1"></span><button data-a="askNew">เกมใหม่</button></div></div>`;
+    if(confirmNew)mod.innerHTML=`<div class="modal"><div class="sheet"><h2 style="margin-top:0">เริ่มเกมใหม่?</h2><p>เกมนี้จะถูกล้าง และต้องสแกน QR ใหม่ทุกคน</p><div class="bar"><button class="pri" data-a="reset">ล้างแล้วตั้งใหม่</button><button data-a="closeMod">ยกเลิก</button></div></div></div>`;
+    else if(hideMod==='qr')mod.innerHTML=`<div class="modal"><div class="sheet"><h2 style="margin-top:0">QR ผู้เล่น</h2><p class="sub">ใช้เมื่อมีคนหลุดหรือเปลี่ยนเครื่อง ไพ่ในมือยังอยู่ครบ</p>${seatsHTML()}<button class="pri" data-a="closeMod">ปิด</button></div></div>`;
+    else if(over&&!hideMod)mod.innerHTML=`<div class="modal"><div class="sheet"><h2 style="margin-top:0">${G.phase==='end'?'จบเกม! ผู้ชนะ: '+winners(G):'สรุปรอบ '+(G.round+1)}</h2>
+      <p class="sub">แต่ละตัวได้แต้มเท่ากับเลขไพ่ใบบนสุดของสัตว์ชนิดนั้น: ${SP.map((p,s)=>p.th+' '+top(G,s)).join(' · ')}</p>${scoreTable(G,-1)}
+      <div class="bar">${G.phase==='end'?'<button class="pri" data-a="again">เล่นอีกเกม (คนเดิม)</button>':'<button class="pri" data-a="next">เริ่มรอบถัดไป</button>'}<button data-a="hide">ดูกระดาน</button><button data-a="undo">ย้อนกลับ</button></div></div></div>`;
+  }
+  render();
+  setInterval(pub,3000);
+}
+}
+</script>
+</body>
+</html>
